@@ -2,16 +2,16 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 CJK Monospace Font
+JetBrains Mono NerdFont + LXGW WenKai = 2:1 CJK Monospace Font + proportional family
 
 ## Features
 
-- English characters from JetBrains Mono NerdFont
-- CJK characters from LXGW WenKai Mono GB Screen (Regular/Medium) and LXGW ZhenKai GB (Bold)
-- NerdFont icons preserved and scaled to match CJK width
-  - Powerline symbols (U+E0A0-U+E0DF) maintain original vertical bounds for proper terminal alignment
-  - Regular icons scaled 1.4x and vertically centered
-- Perfect 2:1 width ratio (CJK 1200, English 600 FUnit)
+- English characters and NerdFont icons from JetBrains Mono NerdFont
+- CJK characters from LXGW WenKai GB Screen (Regular/Medium) and LXGW ZhenKai Slab GB (Bold)
+- Two font families:
+  - `JetBrainsLxgwNerdMono`: 2:1 CJK monospace; NerdFont icons scaled to CJK width (Powerline symbols keep original vertical bounds, regular icons scaled 1.4x and centered)
+  - `JetBrainsLxgwNerd`: non-monospace variant preserving natural source glyph widths (UPM-normalized only, no 2:1 remapping or icon scaling)
+- Perfect 2:1 width ratio in the monospace family (CJK 1200, English 600 FUnit)
 - Styles: Regular, Medium, Italic, MediumItalic, Bold, BoldItalic
 - YAML configuration support with CLI override
 - Multi-weight Chinese font mapping (optional)
@@ -22,14 +22,16 @@ JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 CJK Monospace Font
 
 | Use Case | Download |
 |----------|----------|
-| 💻 **Local Install** (Editor/IDE/Terminal) | `JetBrainsLxgwNerdMono.zip` |
-| 🌐 **Web Usage** (Web Fonts) | `JetBrainsLxgwNerdMono-split-woff2.zip` |
+| 💻 **Local Install** (Monospace) | `JetBrainsLxgwNerdMono.zip` |
+| 💻 **Local Install** (Proportional) | `JetBrainsLxgwNerd.zip` |
+| 🌐 **Web Usage** (Monospace) | `JetBrainsLxgwNerdMono-split-woff2.zip` |
+| 🌐 **Web Usage** (Proportional) | `JetBrainsLxgwNerd-split-woff2.zip` |
 | 📄 **Single Weight Only** | Choose the corresponding `.ttf` file |
 
 ### File Description
 
 #### `JetBrainsLxgwNerdMono.zip`
-> **Recommended for most users**
+> **Monospace family (2:1)**
 
 Contains 6 complete TTF font files with all weights, suitable for:
 - ✅ VSCode / JetBrains IDE / Sublime Text and other editors
@@ -39,7 +41,7 @@ Contains 6 complete TTF font files with all weights, suitable for:
 Included weights: Regular, Medium, Italic, MediumItalic, Bold, BoldItalic
 
 #### `JetBrainsLxgwNerdMono-split-woff2.zip`
-> **For Web developers**
+> **Monospace web fonts**
 
 WOFF2 format optimized with [cn-font-split](https://github.com/KonghaYao/cn-font-split), suitable for:
 - ✅ Website/blog `@font-face` references
@@ -48,9 +50,19 @@ WOFF2 format optimized with [cn-font-split](https://github.com/KonghaYao/cn-font
 
 Includes `all.css` for importing all weights at once
 
+#### `JetBrainsLxgwNerd.zip`
+> **Proportional family**
+
+Contains 6 complete TTF font files (`JetBrainsLxgwNerd-*.ttf`) for the non-monospace variant with natural glyph widths.
+
+#### `JetBrainsLxgwNerd-split-woff2.zip`
+> **Proportional web fonts**
+
+WOFF2 web font subsets for the proportional family, with `all.css` for importing all weights.
+
 #### Single Font Files (`.ttf`)
 
-If you only need a specific weight, download the corresponding file directly:
+If you only need a specific weight, download the corresponding file directly (the proportional family uses the same styles with `JetBrainsLxgwNerd-<Style>.ttf` filenames):
 
 | File | Weight | Use Case |
 |------|--------|----------|
@@ -69,11 +81,11 @@ If you only need a specific weight, download the corresponding file directly:
 # Install dependencies
 uv sync
 
-# Build all styles
+# Build all styles (both JetBrainsLxgwNerdMono and JetBrainsLxgwNerd)
 uv run python build.py
 
 # Font Splitting (Web Fonts)
-# Default input: output/fonts, output: output/split
+# Splits output/fonts -> output/split and output/proportional/fonts -> output/proportional/split
 uv run python split.py
 ```
 
@@ -96,13 +108,31 @@ docker run --rm \
     jetbrains-lxgw-nerd-mono --styles Regular,Medium
 ```
 
+## Release Packaging
+
+```bash
+# Build fonts
+uv run python build.py
+
+# Split web fonts (requires cn-font-split, Node.js >= 22)
+uv run python split.py
+
+# Package release assets
+(cd output/fonts && zip -j ../../JetBrainsLxgwNerdMono.zip *.ttf)
+(cd output/proportional/fonts && zip -j ../../../JetBrainsLxgwNerd.zip *.ttf)
+(cd output/split && zip -r ../../JetBrainsLxgwNerdMono-split-woff2.zip .)
+(cd output/proportional/split && zip -r ../../../JetBrainsLxgwNerd-split-woff2.zip .)
+```
+
+Then upload all four archives and the individual `.ttf` files to the GitHub release.
+
 ## Source Fonts
 
 Place the following fonts in the `fonts/` directory:
 
-### JetBrains Mono NerdFont (v3.4.0)
+### JetBrains Mono NerdFont (v3.5.1)
 
-Download from [Nerd Fonts release](https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip), extract and place these files:
+Download from [Nerd Fonts release](https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.zip), extract and place these files:
 
 - `JetBrainsMonoNLNerdFontMono-Regular.ttf`
 - `JetBrainsMonoNLNerdFontMono-Medium.ttf`
@@ -111,32 +141,40 @@ Download from [Nerd Fonts release](https://github.com/ryanoasis/nerd-fonts/relea
 - `JetBrainsMonoNLNerdFontMono-Bold.ttf`
 - `JetBrainsMonoNLNerdFontMono-BoldItalic.ttf`
 
-### LXGW WenKai Mono GB Screen (v1.521)
+### LXGW WenKai Mono GB Screen (v1.530, monospace)
 
-Download directly: [LXGWWenKaiMonoGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.521/LXGWWenKaiMonoGBScreen.ttf)
+Download directly: [LXGWWenKaiMonoGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiMonoGBScreen.ttf)
 
-- `LXGWWenKaiMonoGBScreen.ttf` - Used for Regular/Italic/Medium/MediumItalic styles
+- `LXGWWenKaiMonoGBScreen.ttf` - Used for monospace Regular/Italic/Medium/MediumItalic styles
 
-### LXGW ZhenKai GB (for Bold weights)
+### LXGW WenKai GB Screen (v1.530, proportional)
 
-Download directly: [LXGWZhenKaiGB-Regular.ttf](https://github.com/lxgw/LxgwZhenKai/releases)
+Download directly: [LXGWWenKaiGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiGBScreen.ttf)
 
-- `LXGWZhenKaiGB-Regular.ttf` - Used for Bold/BoldItalic styles to provide heavier CJK strokes
+- `LXGWWenKaiGBScreen.ttf` - Used for proportional Regular/Italic/Medium/MediumItalic styles
+
+### LXGW ZhenKai Slab GB (v0.828, for Bold weights)
+
+Download directly: [LXGWZhenKaiSlabGB-Regular.ttf](https://github.com/lxgw/LxgwZhenKai/releases/download/v0.828/LXGWZhenKaiSlabGB-Regular.ttf)
+
+- `LXGWZhenKaiSlabGB-Regular.ttf` - Used for Bold/BoldItalic styles to provide heavier CJK strokes
 
 ## Output
 
-- Generated fonts are saved to `output/fonts/`.
-- Split web fonts are saved to `output/split/`.
+- Monospace fonts: `output/fonts/`
+- Proportional fonts: `output/proportional/fonts/`
+- Split monospace web fonts: `output/split/`
+- Split proportional web fonts: `output/proportional/split/`
 
 ## Font Splitting (Web Fonts)
 
 The project includes a `split.py` script that uses [cn-font-split](https://github.com/KonghaYao/cn-font-split) to split fonts into woff2 subsets for web delivery:
 
 ```bash
-# Install cn-font-split (requires Node.js)
+# Install cn-font-split (requires Node.js >= 22)
 npm install -g cn-font-split
 
-# Run split script (processes all fonts in output/fonts)
+# Run split script (splits all configured families)
 uv run python split.py
 
 # Custom directories
@@ -146,12 +184,19 @@ uv run python split.py --input-dir my_fonts --output-dir my_split_fonts
 Output structure:
 
 ```
-output/split/
+output/split/                       # JetBrainsLxgwNerdMono (monospace)
 ├── all.css                  # Merged CSS importing all fonts
 ├── JetBrainsLxgwNerdMono-Regular/
 │   ├── result.css           # Single font CSS
 │   ├── index.html           # Test page (contains splitting report)
 │   └── *.woff2              # Font subsets
+└── ...
+output/proportional/split/          # JetBrainsLxgwNerd (proportional)
+├── all.css
+├── JetBrainsLxgwNerd-Regular/
+│   ├── result.css
+│   ├── index.html
+│   └── *.woff2
 └── ...
 ```
 
@@ -178,11 +223,13 @@ The verification page supports switching between different font weights using th
 
 For split web fonts, please visit `http://localhost:8000/verify-2-1-split.html`.
 
-Or simply open `verify-2-1.html` directly in your browser after building the fonts.
+Access the pages through the local HTTP server above; opening them directly via `file://` is blocked by browser CORS policies when loading the manifest and fonts.
+
+To preview the proportional family (`JetBrainsLxgwNerd`), visit `http://localhost:8000/preview-proportional.html`.
 
 ![2:1 Ratio Verification](resources/2-1.png)
 
-The vertical bars (`|`) should align perfectly across all lines, demonstrating that each CJK character occupies exactly twice the width of an English character.
+The vertical bars (`|`) should align perfectly across all lines, demonstrating that each CJK character occupies exactly twice the width of an English character. This verification applies to the monospace family; the proportional family intentionally preserves natural widths instead of a 2:1 grid.
 
 ## Command Line Options
 
@@ -196,7 +243,7 @@ options:
   --config CONFIG         Path to config.yaml (default: config.yaml)
   --styles STYLES         Comma-separated styles (default: from config)
   --fonts-dir FONTS_DIR   Source fonts directory (default: fonts/)
-  --output-dir OUTPUT_DIR Output directory (default: output/fonts/)
+  --output-dir OUTPUT_DIR Output directory for monospace family (default: output/fonts/)
   --parallel PARALLEL     Parallel workers (default: 1)
 ```
 
@@ -210,7 +257,7 @@ The `config.yaml` file provides centralized configuration for the build process:
 # Font metadata
 font:
   family_name: "JetBrainsLxgwNerdMono"
-  version: "1.3"
+  version: "1.4"
   author: "lvbibir"
   copyright: "Copyright (c) 2024 lvbibir"
   description: "JetBrains Mono NerdFont + LXGW WenKai Mono merged font with 2:1 CJK ratio."
@@ -226,6 +273,7 @@ styles:
   Regular:
     en_font: "JetBrainsMonoNLNerdFontMono-Regular.ttf"
     cn_font: "LXGWWenKaiMonoGBScreen.ttf"
+    cn_font_proportional: "LXGWWenKaiGBScreen.ttf"
     display_name: "Regular"
   # ... other styles
 
@@ -235,7 +283,13 @@ build:
   output_dir: "output/fonts"
   parallel: 6
 
-# Glyph width configuration (2:1 ratio)
+# Non-monospace variant
+proportional:
+  family_name: "JetBrainsLxgwNerd"
+  output_dir: "output/proportional/fonts"
+  description: "JetBrains Mono NerdFont + LXGW WenKai GB merged proportional font."
+
+# Glyph width configuration (2:1 ratio, monospace variant only)
 width:
   en_width: 600
   cn_width: 1200
@@ -266,11 +320,13 @@ styles:
 ### Split Script (split.py)
 
 ```
-usage: split.py [-h] [--input-dir INPUT_DIR] [--output-dir OUTPUT_DIR]
+usage: split.py [-h] [--config CONFIG] [--input-dir INPUT_DIR]
+                [--output-dir OUTPUT_DIR]
 
 options:
-  --input-dir INPUT_DIR   Input directory containing font files (default: output/fonts)
-  --output-dir OUTPUT_DIR Output directory for split fonts (default: output/split)
+  --config CONFIG         Path to config.yaml (default: config.yaml)
+  --input-dir INPUT_DIR   Input directory (default: all configured variants)
+  --output-dir OUTPUT_DIR Output directory (default: output/split)
 ```
 
 ## Project Structure
@@ -279,9 +335,13 @@ options:
 .
 ├── fonts/                  # Source fonts
 ├── output/                 # Output directory
-│   ├── fonts/              # Generated TTF fonts
+│   ├── fonts/              # Generated monospace TTF fonts
 │   │   └── fonts-manifest.json  # Font metadata for verification pages
-│   └── split/              # Generated Web fonts (WOFF2)
+│   ├── proportional/
+│   │   ├── fonts/          # Generated proportional TTF fonts
+│   │   │   └── fonts-manifest.json
+│   │   └── split/          # Generated proportional Web fonts (WOFF2)
+│   └── split/              # Generated monospace Web fonts (WOFF2)
 ├── src/
 │   ├── __init__.py
 │   ├── config.py           # Font configuration

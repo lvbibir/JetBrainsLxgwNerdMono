@@ -101,14 +101,15 @@ def build_single_font(
         config=config,
     )
 
-    # Monospace-specific processing
-    # Scale NerdFont icons to CJK width
-    print("  Scaling NerdFont icons...")
-    scale_nerd_icons(merged_font, config)
+    if config.monospace:
+        # Monospace-specific processing
+        # Scale NerdFont icons to CJK width
+        print("  Scaling NerdFont icons...")
+        scale_nerd_icons(merged_font, config)
 
-    # Center CJK glyphs
-    print("  Centering CJK glyphs...")
-    center_cjk_glyphs(merged_font, config)
+        # Center CJK glyphs
+        print("  Centering CJK glyphs...")
+        center_cjk_glyphs(merged_font, config)
 
     # Update font names
     postscript_name = f"{config.family_name_compact}-{style}"
@@ -129,16 +130,17 @@ def build_single_font(
         license_url=metadata.get("license_url", ""),
     )
 
-    # Verify glyph widths
-    print("  Verifying glyph widths...")
-    try:
-        verify_glyph_width(
-            font=merged_font,
-            expected_widths=[0, config.en_width, config.cn_width],
-            file_name=postscript_name,
-        )
-    except ValueError as e:
-        print(f"  Warning: {e}")
+    # Verify glyph widths (2:1 ratio check only applies to monospace)
+    if config.monospace:
+        print("  Verifying glyph widths...")
+        try:
+            verify_glyph_width(
+                font=merged_font,
+                expected_widths=[0, config.en_width, config.cn_width],
+                file_name=postscript_name,
+            )
+        except ValueError as e:
+            print(f"  Warning: {e}")
 
     # Save font
     output_path = output_dir / f"{postscript_name}.ttf"
@@ -149,12 +151,135 @@ def build_single_font(
     return str(output_path)
 
 
+def prepare_font_paths(
+    styles: list[str],
+    styles_config: Dict[str, Any],
+    fonts_dir: Path,
+    cn_font_key: str,
+) -> Dict[str, Dict[str, Any]]:
+    """Resolve and validate source font paths for one build variant."""
+    font_paths: Dict[str, Dict[str, Any]] = {}
+    for style in styles:
+        style_cfg = styles_config[style]
+        en_font = style_cfg.get("en_font")
+        cn_font = style_cfg.get(cn_font_key)
+        display_name = style_cfg.get("display_name", style)
+
+        if not en_font or not cn_font:
+            print(
+                f"Error: Style '{style}' must have both 'en_font' and "
+                f"'{cn_font_key}' defined"
+            )
+            sys.exit(1)
+
+        en_font_path = fonts_dir / en_font
+        cn_font_path = fonts_dir / cn_font
+
+        if not en_font_path.exists():
+            print(f"Error: English font not found: {en_font_path}")
+            sys.exit(1)
+        if not cn_font_path.exists():
+            print(f"Error: Chinese font not found: {cn_font_path}")
+            sys.exit(1)
+
+        font_paths[style] = {
+            "en_font_path": en_font_path,
+            "cn_font_path": cn_font_path,
+            "display_name": display_name,
+        }
+    return font_paths
+
+
+def build_variant(
+    config: FontConfig,
+    metadata: Dict[str, str],
+    styles: list[str],
+    font_paths: Dict[str, Dict[str, Any]],
+    fonts_dir: Path,
+    output_dir: Path,
+    parallel: int,
+) -> None:
+    """Build all requested styles for one font family."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"Building {config.family_name} v{config.version}")
+    print(f"Styles: {', '.join(styles)}")
+    print(f"Source: {fonts_dir}")
+    print(f"Output: {output_dir}")
+    if config.monospace:
+        print(f"Width ratio: {config.cn_width}:{config.en_width} (2:1)")
+    else:
+        print("Widths: preserving natural source glyph widths")
+    print("Font mapping:")
+    for style in styles:
+        paths = font_paths[style]
+        print(f"  {style}:")
+        print(f"    EN: {paths['en_font_path'].name}")
+        print(f"    CN: {paths['cn_font_path'].name}")
+
+    if parallel <= 1:
+        for style in styles:
+            paths = font_paths[style]
+            build_single_font(
+                style,
+                paths["en_font_path"],
+                paths["cn_font_path"],
+                paths["display_name"],
+                output_dir,
+                config,
+                metadata,
+            )
+    else:
+        with ProcessPoolExecutor(max_workers=parallel) as executor:
+            futures = {}
+            for style in styles:
+                paths = font_paths[style]
+                future = executor.submit(
+                    build_single_font,
+                    style,
+                    paths["en_font_path"],
+                    paths["cn_font_path"],
+                    paths["display_name"],
+                    output_dir,
+                    config,
+                    metadata,
+                )
+                futures[future] = style
+
+            for future in as_completed(futures):
+                style = futures[future]
+                try:
+                    future.result()
+                except Exception as e:
+                    print(f"Error building {style}: {e}")
+                    raise
+
+    manifest = {
+        "family_name": config.family_name,
+        "version": config.version,
+        "fonts": [
+            {
+                "style": style,
+                "display_name": font_paths[style]["display_name"],
+                "filename": f"{config.family_name_compact}-{style}.ttf",
+            }
+            for style in styles
+        ],
+    }
+
+    manifest_path = output_dir / "fonts-manifest.json"
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    print(f"Generated manifest: {manifest_path}")
+    print(f"\nBuild complete! Fonts saved to: {output_dir}")
+
+
 def main():
     # Default config path
     default_config_path = Path(__file__).parent / "config.yaml"
 
     parser = argparse.ArgumentParser(
-        description="Build JetBrainsLxgwNerdMono font",
+        description="Build JetBrainsLxgwNerdMono and JetBrainsLxgwNerd fonts",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -244,16 +369,6 @@ Configuration priority: CLI args > config.yaml > defaults
         "license_url": get_config_value(yaml_config, "font", "license_url") or "",
     }
 
-    # Initialize FontConfig
-    config = FontConfig(
-        family_name=family_name,
-        family_name_compact=family_name,
-        version=version,
-        visual_scale=visual_scale,
-        en_width=en_width,
-        cn_width=cn_width,
-    )
-
     # Parse styles to build
     styles = [s.strip() for s in styles_str.split(",")]
     valid_styles = list(styles_config.keys())
@@ -263,109 +378,64 @@ Configuration priority: CLI args > config.yaml > defaults
             print(f"Error: Invalid style '{style}'. Valid styles: {valid_styles}")
             sys.exit(1)
 
-    # Build font paths and validate
-    font_paths: Dict[str, Dict[str, Any]] = {}
-    for style in styles:
-        style_cfg = styles_config[style]
-        en_font = style_cfg.get("en_font")
-        cn_font = style_cfg.get("cn_font")
-        display_name = style_cfg.get("display_name", style)
+    # Build monospace family
+    mono_config = FontConfig(
+        family_name=family_name,
+        family_name_compact=family_name,
+        version=version,
+        visual_scale=visual_scale,
+        en_width=en_width,
+        cn_width=cn_width,
+        monospace=True,
+    )
+    mono_font_paths = prepare_font_paths(
+        styles, styles_config, fonts_dir, "cn_font"
+    )
+    build_variant(
+        mono_config,
+        metadata,
+        styles,
+        mono_font_paths,
+        fonts_dir,
+        output_dir,
+        parallel,
+    )
 
-        if not en_font or not cn_font:
-            print(f"Error: Style '{style}' must have both 'en_font' and 'cn_font' defined")
-            sys.exit(1)
-
-        en_font_path = fonts_dir / en_font
-        cn_font_path = fonts_dir / cn_font
-
-        if not en_font_path.exists():
-            print(f"Error: English font not found: {en_font_path}")
-            sys.exit(1)
-        if not cn_font_path.exists():
-            print(f"Error: Chinese font not found: {cn_font_path}")
-            sys.exit(1)
-
-        font_paths[style] = {
-            "en_font_path": en_font_path,
-            "cn_font_path": cn_font_path,
-            "display_name": display_name,
+    # Build proportional family when configured
+    proportional_cfg = get_config_value(yaml_config, "proportional")
+    if proportional_cfg:
+        proportional_family = (
+            proportional_cfg.get("family_name") or "JetBrainsLxgwNerd"
+        )
+        proportional_output_dir = Path(
+            proportional_cfg.get("output_dir") or "output/proportional/fonts"
+        )
+        proportional_metadata = {
+            **metadata,
+            "description": proportional_cfg.get("description")
+            or metadata["description"],
         }
-
-    # Create output directory
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    print(f"Building {config.family_name} v{config.version}")
-    print(f"Styles: {', '.join(styles)}")
-    print(f"Source: {fonts_dir}")
-    print(f"Output: {output_dir}")
-    print(f"Width ratio: {config.cn_width}:{config.en_width} (2:1)")
-    print("Font mapping:")
-    for style in styles:
-        paths = font_paths[style]
-        print(f"  {style}:")
-        print(f"    EN: {paths['en_font_path'].name}")
-        print(f"    CN: {paths['cn_font_path'].name}")
-
-    # Build fonts
-    if parallel <= 1:
-        # Sequential build
-        for style in styles:
-            paths = font_paths[style]
-            build_single_font(
-                style,
-                paths["en_font_path"],
-                paths["cn_font_path"],
-                paths["display_name"],
-                output_dir,
-                config,
-                metadata,
-            )
-    else:
-        # Parallel build
-        with ProcessPoolExecutor(max_workers=parallel) as executor:
-            futures = {}
-            for style in styles:
-                paths = font_paths[style]
-                future = executor.submit(
-                    build_single_font,
-                    style,
-                    paths["en_font_path"],
-                    paths["cn_font_path"],
-                    paths["display_name"],
-                    output_dir,
-                    config,
-                    metadata,
-                )
-                futures[future] = style
-
-            for future in as_completed(futures):
-                style = futures[future]
-                try:
-                    future.result()
-                except Exception as e:
-                    print(f"Error building {style}: {e}")
-                    raise
-
-    # Generate font manifest for HTML verification pages
-    manifest = {
-        "family_name": config.family_name,
-        "version": config.version,
-        "fonts": []
-    }
-    for style in styles:
-        display_name = font_paths[style]["display_name"]
-        manifest["fonts"].append({
-            "style": style,
-            "display_name": display_name,
-            "filename": f"{config.family_name_compact}-{style}.ttf"
-        })
-
-    manifest_path = output_dir / "fonts-manifest.json"
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, ensure_ascii=False)
-    print(f"Generated manifest: {manifest_path}")
-
-    print(f"\nBuild complete! Fonts saved to: {output_dir}")
+        proportional_config = FontConfig(
+            family_name=proportional_family,
+            family_name_compact=proportional_family,
+            version=version,
+            visual_scale=1.0,
+            en_width=en_width,
+            cn_width=cn_width,
+            monospace=False,
+        )
+        proportional_font_paths = prepare_font_paths(
+            styles, styles_config, fonts_dir, "cn_font_proportional"
+        )
+        build_variant(
+            proportional_config,
+            proportional_metadata,
+            styles,
+            proportional_font_paths,
+            fonts_dir,
+            proportional_output_dir,
+            parallel,
+        )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from typing import List, Optional
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
-from src.config import FontConfig
+from build import get_config_value, load_config
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ def enhance_local_font_matching(css_path: Path, family_name: str, style_key: str
 def split_font(
     font_path: Path,
     output_base_dir: Path,
-    config: FontConfig,
+    family_name: str,
     test_html: bool = True,
 ) -> Path:
     """Split a single font file using cn-font-split.
@@ -83,7 +83,7 @@ def split_font(
     Args:
         font_path: Path to the font file
         output_base_dir: Base directory for output (e.g., output/split)
-        config: FontConfig object
+        family_name: Font family name used in CSS
         test_html: Whether to generate a test HTML file
 
     Returns:
@@ -91,7 +91,7 @@ def split_font(
     """
     if not check_cn_font_split_installed():
         raise RuntimeError(
-            "cn-font-split is not installed. Please run 'npm install -g cn-font-split' first."
+            "cn-font-split is not installed. Please run 'npm install -g cn-font-split' first (requires Node.js >= 22)."
         )
 
     font_name = font_path.stem
@@ -125,7 +125,7 @@ def split_font(
         "run",
         "-i", str(font_path),
         "-o", str(output_dir),
-        "--css.fontFamily", config.family_name,
+        "--css.fontFamily", family_name,
         "--css.fontWeight", font_weight,
         "--css.fontStyle", font_style,
         "--css.fontDisplay", "swap",
@@ -142,7 +142,7 @@ def split_font(
 
     # Enhance local() matching in generated CSS
     css_path = output_dir / "result.css"
-    enhance_local_font_matching(css_path, config.family_name, style_key or "Regular")
+    enhance_local_font_matching(css_path, family_name, style_key or "Regular")
 
     return output_dir
 
@@ -175,18 +175,18 @@ def generate_merged_css(split_dirs: List[Path], output_file: Path) -> None:
 def split_all_fonts(
     input_dir: Path,
     output_dir: Path,
-    config: FontConfig,
+    family_name: str,
 ) -> None:
     """Split all fonts in the input directory.
 
     Args:
-        input_dir: Directory containing font files (e.g., output/)
-        output_dir: Base directory for split output (e.g., output/split/)
-        config: FontConfig object
+        input_dir: Directory containing font files (e.g., output/fonts)
+        output_dir: Base directory for split output (e.g., output/split)
+        family_name: Font family name used in CSS
     """
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    font_files = list(input_dir.glob("*.ttf"))
+    font_files = sorted(input_dir.glob("*.ttf"))
     if not font_files:
         logger.warning(f"No .ttf files found in {input_dir}")
         return
@@ -194,7 +194,7 @@ def split_all_fonts(
     split_dirs = []
     for font_file in font_files:
         try:
-            split_dir = split_font(font_file, output_dir, config)
+            split_dir = split_font(font_file, output_dir, family_name)
             split_dirs.append(split_dir)
         except Exception as e:
             logger.error(f"Error processing {font_file}: {e}")
@@ -204,22 +204,41 @@ def split_all_fonts(
         generate_merged_css(split_dirs, output_dir / "all.css")
 
 
+def resolve_family_name(input_dir: Path, fallback: str) -> str:
+    """Read family name from build manifest, falling back to config value."""
+    manifest_path = input_dir / "fonts-manifest.json"
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("family_name"):
+                return manifest["family_name"]
+        except (OSError, json.JSONDecodeError) as e:
+            logger.warning(f"Failed to read manifest {manifest_path}: {e}")
+    return fallback
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Split fonts for web use using cn-font-split",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path(__file__).parent / "config.yaml",
+        help="Path to config.yaml (default: config.yaml)",
+    )
+    parser.add_argument(
         "--input-dir",
         type=Path,
-        default=Path("output/fonts"),
-        help="Input directory containing built fonts (default: output/fonts/)",
+        default=None,
+        help="Input directory with built fonts (default: all configured variants)",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("output/split"),
-        help="Output directory for split fonts (default: output/split/)",
+        default=None,
+        help="Output directory for split fonts (default: output/split)",
     )
 
     args = parser.parse_args()
@@ -227,13 +246,56 @@ def main():
     # Configure logging
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    # Initialize config
-    config = FontConfig()
+    yaml_config = load_config(args.config)
+    mono_family = (
+        get_config_value(yaml_config, "font", "family_name")
+        or "JetBrainsLxgwNerdMono"
+    )
 
-    print("\nSplitting fonts for web use...")
+    targets = []
+    if args.input_dir or args.output_dir:
+        input_dir = args.input_dir or Path(
+            get_config_value(yaml_config, "build", "output_dir") or "output/fonts"
+        )
+        output_dir = args.output_dir or Path("output/split")
+        targets.append(
+            (input_dir, output_dir, resolve_family_name(input_dir, mono_family))
+        )
+    else:
+        mono_input_dir = Path(
+            get_config_value(yaml_config, "build", "output_dir") or "output/fonts"
+        )
+        targets.append(
+            (
+                mono_input_dir,
+                mono_input_dir.parent / "split",
+                resolve_family_name(mono_input_dir, mono_family),
+            )
+        )
+
+        proportional_cfg = get_config_value(yaml_config, "proportional") or {}
+        if proportional_cfg:
+            proportional_input_dir = Path(
+                proportional_cfg.get("output_dir") or "output/proportional/fonts"
+            )
+            proportional_family = (
+                proportional_cfg.get("family_name") or "JetBrainsLxgwNerd"
+            )
+            targets.append(
+                (
+                    proportional_input_dir,
+                    proportional_input_dir.parent / "split",
+                    resolve_family_name(
+                        proportional_input_dir, proportional_family
+                    ),
+                )
+            )
+
     try:
-        split_all_fonts(args.input_dir, args.output_dir, config)
-        print(f"Fonts split successfully! Output: {args.output_dir}")
+        for input_dir, output_dir, family_name in targets:
+            print(f"\nSplitting fonts for {family_name}...")
+            split_all_fonts(input_dir, output_dir, family_name)
+            print(f"Fonts split successfully! Output: {output_dir}")
     except Exception as e:
         print(f"Error splitting fonts: {e}")
         sys.exit(1)

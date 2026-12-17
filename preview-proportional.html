@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JetBrainsLxgwNerd Proportional Preview</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #2d2d2d;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .controls label {
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .controls select {
+            background-color: #3c3c3c;
+            color: #d4d4d4;
+            border: 1px solid #555;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .controls select:hover {
+            background-color: #4c4c4c;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 100px 32px 48px;
+        }
+
+        .sample {
+            margin-bottom: 28px;
+            padding: 20px 24px;
+            background-color: #252526;
+            border: 1px solid #333;
+            border-radius: 8px;
+        }
+
+        .sample h2 {
+            margin: 0 0 12px;
+            font-family: system-ui, sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #8c8c8c;
+            letter-spacing: 0.02em;
+        }
+
+        .sample-text {
+            font-family: 'JetBrainsLxgwNerd-Regular', monospace;
+            font-size: 22px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .sample-text.code {
+            font-size: 20px;
+            line-height: 1.6;
+        }
+
+        .error {
+            color: #f44;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <label for="weight-select">字重 / Weight:</label>
+        <select id="weight-select">
+            <option value="">Loading...</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <div class="sample">
+            <h2>中英文混排 / CJK + Latin</h2>
+            <div class="sample-text" id="sample-mixed">这是 JetBrainsLxgwNerd 非等宽版本的预览页面。
+中英文混排时保留源字体的自然字宽, 不再强制 2:1 宽度比例。
+The quick brown fox jumps over the lazy dog. 0123456789
+中文标点: 你好, 世界! 「引号」、【括号】与《书名号》。
+中文字符与 English characters 使用不同的自然字宽。</div>
+        </div>
+
+        <div class="sample">
+            <h2>宽度对比 / Width Check</h2>
+            <div class="sample-text" id="sample-width">iiiiiiiiii WWWWWWWWWW mmmmmmmmmm
+中文字符测试 国国国国国 中文标点，。、；
+| 中文 | English | 12345 |</div>
+        </div>
+
+        <div class="sample">
+            <h2>代码与图标 / Code &amp; NerdFont Icons</h2>
+            <div class="sample-text code" id="sample-code">fn main() {
+    println!("Hello, 世界!");
+    let status = "  󰊤  󰈹  󰚩  󰜴  ";
+}</div>
+        </div>
+    </div>
+
+    <script>
+        const MANIFEST_PATH = 'output/proportional/fonts/fonts-manifest.json';
+        const FONTS_DIR = 'output/proportional/fonts/';
+
+        const weightSelect = document.getElementById('weight-select');
+        const sampleElements = document.querySelectorAll('.sample-text');
+        let loadedFonts = null;
+
+        function showNotice(message, isError = false) {
+            weightSelect.innerHTML = `<option value="">${message}</option>`;
+            if (isError) {
+                weightSelect.classList.add('error');
+            }
+        }
+
+        function injectFontFaces(fonts, familyName) {
+            const style = document.createElement('style');
+            let css = '';
+            fonts.forEach(font => {
+                const fontFamilyName = `${familyName}-${font.style}`;
+                css += `
+                    @font-face {
+                        font-family: '${fontFamilyName}';
+                        src: url('${FONTS_DIR}${font.filename}') format('truetype');
+                    }
+                `;
+            });
+            style.textContent = css;
+            document.head.appendChild(style);
+        }
+
+        function applyFont(style) {
+            if (!loadedFonts) return;
+            const family = `'${loadedFonts.family_name}-${style}', monospace`;
+            sampleElements.forEach(el => {
+                el.style.fontFamily = family;
+            });
+        }
+
+        function populateSelect(fonts) {
+            weightSelect.innerHTML = '';
+            fonts.forEach((font, index) => {
+                const option = document.createElement('option');
+                option.value = font.style;
+                option.textContent = font.display_name;
+                if (index === 0) option.selected = true;
+                weightSelect.appendChild(option);
+            });
+            if (fonts.length > 0) {
+                applyFont(fonts[0].style);
+            }
+        }
+
+        async function init() {
+            if (window.location.protocol === 'file:') {
+                showNotice('请使用本地 HTTP 服务器访问');
+                return;
+            }
+
+            try {
+                const response = await fetch(MANIFEST_PATH);
+                if (!response.ok) {
+                    throw new Error(`Failed to load manifest: ${response.status}`);
+                }
+                const manifest = await response.json();
+                loadedFonts = manifest;
+                injectFontFaces(manifest.fonts, manifest.family_name);
+                populateSelect(manifest.fonts);
+                document.title = `${manifest.family_name} Proportional Preview`;
+            } catch (error) {
+                console.error('Error loading fonts:', error);
+                showNotice('加载字体失败, 请先构建非等宽字体', true);
+            }
+        }
+
+        weightSelect.addEventListener('change', function () {
+            applyFont(this.value);
+        });
+
+        init();
+    </script>
+</body>
+</html>

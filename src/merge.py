@@ -97,11 +97,14 @@ def merge_fonts(
     base_upm = base_font["head"].unitsPerEm
     cn_upm = cn_font["head"].unitsPerEm
 
-    # UPM normalization scale with visual adjustment
-    # visual_scale adjusts the final glyph size (1.08 = 8% larger)
+    # UPM normalization scale; monospace mode also applies visual adjustment
     upm_scale = base_upm / cn_upm  # e.g., 1000 / 2048 = 0.4883
-    combined_scale = upm_scale * config.visual_scale
-    print(f"  Scaling CN glyphs by {combined_scale:.4f} (UPM: {cn_upm} -> {base_upm}, visual: {config.visual_scale:.2f}x)")
+    if config.monospace:
+        combined_scale = upm_scale * config.visual_scale
+        print(f"  Scaling CN glyphs by {combined_scale:.4f} (UPM: {cn_upm} -> {base_upm}, visual: {config.visual_scale:.2f}x)")
+    else:
+        combined_scale = upm_scale
+        print(f"  Scaling CN glyphs by {combined_scale:.4f} (UPM: {cn_upm} -> {base_upm}, preserving natural widths)")
 
     glyphs_added = []
 
@@ -131,11 +134,16 @@ def merge_fonts(
             glyph.coordinates.scale((combined_scale, combined_scale))
             glyph.recalcBounds(base_glyf)
 
-        # Set advance width to cn_width (1200) for 2:1 ratio
-        # Preserve original LSB ratio for proper glyph positioning
+        # Monospace: force advance width to cn_width (1200) for 2:1 ratio.
+        # Proportional: preserve the source advance width (scaled to base UPM).
         orig_width, orig_lsb = cn_hmtx[glyph_name]
-        scaled_lsb = int(orig_lsb * combined_scale)
-        base_hmtx.metrics[glyph_name] = (config.cn_width, scaled_lsb)
+        if config.monospace:
+            scaled_width = config.cn_width
+            scaled_lsb = int(orig_lsb * combined_scale)
+        else:
+            scaled_width = int(round(orig_width * combined_scale))
+            scaled_lsb = int(round(orig_lsb * combined_scale))
+        base_hmtx.metrics[glyph_name] = (scaled_width, scaled_lsb)
 
         glyphs_added.append(glyph_name)
 
@@ -174,9 +182,16 @@ def merge_fonts(
 
     # Update hhea table
     if "hhea" in base_font:
-        base_font["hhea"].advanceWidthMax = max(
-            base_font["hhea"].advanceWidthMax, config.cn_width
-        )
+        if config.monospace:
+            advance_width_max = max(
+                base_font["hhea"].advanceWidthMax, config.cn_width
+            )
+        else:
+            advance_width_max = max(
+                base_font["hhea"].advanceWidthMax,
+                max(width for width, _ in base_hmtx.metrics.values()),
+            )
+        base_font["hhea"].advanceWidthMax = advance_width_max
         base_font["hhea"].numberOfHMetrics = len(base_hmtx.metrics)
 
     # Merge OS/2 ranges from CN font to base font

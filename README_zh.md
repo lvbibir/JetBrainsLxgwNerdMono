@@ -2,16 +2,16 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 中英文等宽字体
+JetBrains Mono NerdFont + LXGW WenKai = 2:1 中英文等宽字体 + 非等宽字体
 
 ## 特性
 
-- 英文字符来自 JetBrains Mono NerdFont
-- 中日韩 (CJK) 字符来自霞鹜文楷屏幕阅读版等宽 GB (Regular/Medium) 和霞鹜臻楷 GB (Bold)
-- 保留 NerdFont 图标并缩放至与中文等宽
-  - Powerline 符号 (U+E0A0-U+E0DF) 保持原始垂直边界, 确保终端中正确对齐
-  - 普通图标缩放 1.4 倍并垂直居中
-- 完美 2:1 宽度比例 (中文 1200, 英文 600 FUnit)
+- 英文字符与 NerdFont 图标来自 JetBrains Mono NerdFont
+- 中日韩 (CJK) 字符来自霞鹜文楷屏幕阅读版 GB 和霞鹜臻楷 Slab GB (Bold)
+- 两套字体族:
+  - `JetBrainsLxgwNerdMono`: 2:1 中英文等宽, 图标缩放至与中文等宽 (Powerline 符号保持原始垂直边界, 普通图标缩放 1.4 倍并垂直居中)
+  - `JetBrainsLxgwNerd`: 非等宽版本, 完全保留源字体自然字宽 (仅统一 UPM, 不强制 2:1, 不缩放图标)
+- 等宽版本完美 2:1 宽度比例 (中文 1200, 英文 600 FUnit)
 - 字重: Regular, Medium, Italic, MediumItalic, Bold, BoldItalic
 - 支持 YAML 配置文件, 可通过命令行覆盖
 - 支持多字重中文字体映射 (可选)
@@ -22,14 +22,16 @@ JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 中英文等宽字体
 
 | 使用场景 | 下载文件 |
 |---------|---------|
-| 💻 **本地安装** (编辑器/IDE/终端) | `JetBrainsLxgwNerdMono.zip` |
-| 🌐 **网页使用** (Web Fonts) | `JetBrainsLxgwNerdMono-split-woff2.zip` |
+| 💻 **本地安装** (等宽) | `JetBrainsLxgwNerdMono.zip` |
+| 💻 **本地安装** (非等宽) | `JetBrainsLxgwNerd.zip` |
+| 🌐 **网页使用** (等宽 Web Fonts) | `JetBrainsLxgwNerdMono-split-woff2.zip` |
+| 🌐 **网页使用** (非等宽 Web Fonts) | `JetBrainsLxgwNerd-split-woff2.zip` |
 | 📄 **只需单个字重** | 选择对应的 `.ttf` 单文件 |
 
 ### 文件说明
 
 #### `JetBrainsLxgwNerdMono.zip`
-> **推荐大多数用户下载**
+> **等宽字体族 (2:1)**
 
 包含 6 个字重的完整 TTF 字体文件, 适用于:
 - ✅ VSCode / JetBrains IDE / Sublime Text 等编辑器
@@ -39,7 +41,7 @@ JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 中英文等宽字体
 包含字重: Regular, Medium, Italic, MediumItalic, Bold, BoldItalic
 
 #### `JetBrainsLxgwNerdMono-split-woff2.zip`
-> **Web 开发者专用**
+> **等宽 Web 字体**
 
 经过 [cn-font-split](https://github.com/KonghaYao/cn-font-split) 分包优化的 WOFF2 格式, 适用于:
 - ✅ 网站/博客的 `@font-face` 引用
@@ -48,9 +50,19 @@ JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 中英文等宽字体
 
 包含 `all.css` 可直接引用全部字重
 
+#### `JetBrainsLxgwNerd.zip`
+> **非等宽字体族**
+
+包含 6 个字重的完整 TTF 字体文件 (`JetBrainsLxgwNerd-*.ttf`), 保留源字体自然字宽。
+
+#### `JetBrainsLxgwNerd-split-woff2.zip`
+> **非等宽 Web 字体**
+
+非等宽版本的 WOFF2 网页字体子集, 包含可直接引用全部字重的 `all.css`。
+
 #### 单字体文件 (`.ttf`)
 
-如果你只需要特定字重, 可直接下载对应文件:
+如果你只需要特定字重, 可直接下载对应文件 (非等宽版本使用相同的字重名, 文件名为 `JetBrainsLxgwNerd-<Style>.ttf`):
 
 | 文件名 | 字重 | 适用场景 |
 |-------|------|---------|
@@ -69,11 +81,11 @@ JetBrains Mono NerdFont + LXGW WenKai Mono = 2:1 中英文等宽字体
 # 安装依赖
 uv sync
 
-# 构建所有字重
+# 构建所有字重 (同时生成 JetBrainsLxgwNerdMono 与 JetBrainsLxgwNerd)
 uv run python build.py
 
 # 字体分包 (Web 字体)
-# 默认读取 output/fonts 目录下的字体, 并输出到 output/split 目录
+# 分别处理 output/fonts -> output/split 与 output/proportional/fonts -> output/proportional/split
 uv run python split.py
 ```
 
@@ -96,13 +108,31 @@ docker run --rm \
     jetbrains-lxgw-nerd-mono --styles Regular,Medium
 ```
 
+## 发布打包
+
+```bash
+# 构建字体
+uv run python build.py
+
+# 字体分包 (需要 cn-font-split, Node.js >= 22)
+uv run python split.py
+
+# 打包发布文件
+(cd output/fonts && zip -j ../../JetBrainsLxgwNerdMono.zip *.ttf)
+(cd output/proportional/fonts && zip -j ../../../JetBrainsLxgwNerd.zip *.ttf)
+(cd output/split && zip -r ../../JetBrainsLxgwNerdMono-split-woff2.zip .)
+(cd output/proportional/split && zip -r ../../../JetBrainsLxgwNerd-split-woff2.zip .)
+```
+
+然后将四个压缩包和单个 `.ttf` 文件上传到 GitHub Release。
+
 ## 源字体
 
 请将以下字体文件放置在 `fonts/` 目录:
 
-### JetBrains Mono NerdFont (v3.4.0)
+### JetBrains Mono NerdFont (v3.5.1)
 
-从 [Nerd Fonts 发布页面](https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip) 下载,解压后放置以下文件:
+从 [Nerd Fonts 发布页面](https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.zip) 下载,解压后放置以下文件:
 
 - `JetBrainsMonoNLNerdFontMono-Regular.ttf`
 - `JetBrainsMonoNLNerdFontMono-Medium.ttf`
@@ -111,32 +141,40 @@ docker run --rm \
 - `JetBrainsMonoNLNerdFontMono-Bold.ttf`
 - `JetBrainsMonoNLNerdFontMono-BoldItalic.ttf`
 
-### 霞鹜文楷屏幕阅读版等宽 GB (v1.521)
+### 霞鹜文楷屏幕阅读版等宽 GB (v1.530, 等宽)
 
-直接下载: [LXGWWenKaiMonoGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.521/LXGWWenKaiMonoGBScreen.ttf)
+直接下载: [LXGWWenKaiMonoGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiMonoGBScreen.ttf)
 
-- `LXGWWenKaiMonoGBScreen.ttf` - 用于 Regular/Italic/Medium/MediumItalic 字重
+- `LXGWWenKaiMonoGBScreen.ttf` - 用于等宽 Regular/Italic/Medium/MediumItalic 字重
 
-### 霞鹜臻楷 GB (用于 Bold 字重)
+### 霞鹜文楷屏幕阅读版 GB (v1.530, 非等宽)
 
-直接下载: [LXGWZhenKaiGB-Regular.ttf](https://github.com/lxgw/LxgwZhenKai/releases)
+直接下载: [LXGWWenKaiGBScreen.ttf](https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiGBScreen.ttf)
 
-- `LXGWZhenKaiGB-Regular.ttf` - 用于 Bold/BoldItalic 字重, 提供更粗的中文笔画
+- `LXGWWenKaiGBScreen.ttf` - 用于非等宽 Regular/Italic/Medium/MediumItalic 字重
+
+### 霞鹜臻楷 Slab GB (v0.828, 用于 Bold 字重)
+
+直接下载: [LXGWZhenKaiSlabGB-Regular.ttf](https://github.com/lxgw/LxgwZhenKai/releases/download/v0.828/LXGWZhenKaiSlabGB-Regular.ttf)
+
+- `LXGWZhenKaiSlabGB-Regular.ttf` - 用于 Bold/BoldItalic 字重, 提供更粗的中文笔画
 
 ## 输出
 
-- 生成的字体文件保存在 `output/fonts/` 目录。
-- 分包后的 Web 字体保存在 `output/split/` 目录。
+- 等宽字体: `output/fonts/`
+- 非等宽字体: `output/proportional/fonts/`
+- 等宽 Web 字体: `output/split/`
+- 非等宽 Web 字体: `output/proportional/split/`
 
 ## 字体分包 (Web 字体)
 
 项目包含一个 `split.py` 脚本, 使用 [cn-font-split](https://github.com/KonghaYao/cn-font-split) 将字体分割为 woff2 子集, 用于 Web 分发:
 
 ```bash
-# 安装 cn-font-split (需要 Node.js)
+# 安装 cn-font-split (需要 Node.js >= 22)
 npm install -g cn-font-split
 
-# 运行分包脚本 (自动处理 output/fonts 下的所有字体)
+# 运行分包脚本 (自动处理所有已配置的字体族)
 uv run python split.py
 
 # 自定义目录
@@ -146,12 +184,19 @@ uv run python split.py --input-dir my_fonts --output-dir my_split_fonts
 输出结构:
 
 ```
-output/split/
+output/split/                       # JetBrainsLxgwNerdMono (等宽)
 ├── all.css                  # 合并所有字体的 CSS 引用
 ├── JetBrainsLxgwNerdMono-Regular/
 │   ├── result.css           # 单个字体的 CSS
 │   ├── index.html           # 测试页面 (包含分包验证报告)
 │   └── *.woff2              # 字体子集
+└── ...
+output/proportional/split/          # JetBrainsLxgwNerd (非等宽)
+├── all.css
+├── JetBrainsLxgwNerd-Regular/
+│   ├── result.css
+│   ├── index.html
+│   └── *.woff2
 └── ...
 ```
 
@@ -178,11 +223,13 @@ uv run python -m http.server 8000
 
 对于分包后的 Web 字体，请访问 `http://localhost:8000/verify-2-1-split.html` 进行验证。
 
-或者构建字体后直接在浏览器中打开 `verify-2-1.html`。
+请通过上述本地 HTTP 服务器访问; 直接以 `file://` 打开会被浏览器的 CORS 策略拦截, 无法加载 manifest 和字体。
+
+预览非等宽版本 (`JetBrainsLxgwNerd`), 请访问 `http://localhost:8000/preview-proportional.html`。
 
 ![2:1 比例验证](resources/2-1.png)
 
-竖线 (`|`) 应该在所有行之间完美对齐,展示每个中文字符的宽度恰好是英文字符的两倍。
+竖线 (`|`) 应该在所有行之间完美对齐,展示每个中文字符的宽度恰好是英文字符的两倍。该验证适用于等宽版本; 非等宽版本有意保留源字体自然字宽, 不遵循 2:1 网格。
 
 ## 命令行选项
 
@@ -196,7 +243,7 @@ uv run python -m http.server 8000
   --config CONFIG         配置文件路径 (默认: config.yaml)
   --styles STYLES         逗号分隔的字重列表 (默认: 从配置文件读取)
   --fonts-dir FONTS_DIR   源字体目录 (默认: fonts/)
-  --output-dir OUTPUT_DIR 输出目录 (默认: output/fonts/)
+  --output-dir OUTPUT_DIR 等宽字体输出目录 (默认: output/fonts/)
   --parallel PARALLEL     并行工作进程数 (默认: 1)
 ```
 
@@ -210,7 +257,7 @@ uv run python -m http.server 8000
 # 字体元数据
 font:
   family_name: "JetBrainsLxgwNerdMono"
-  version: "1.3"
+  version: "1.4"
   author: "lvbibir"
   copyright: "Copyright (c) 2024 lvbibir"
   description: "JetBrains Mono NerdFont + LXGW WenKai Mono merged font with 2:1 CJK ratio."
@@ -226,6 +273,7 @@ styles:
   Regular:
     en_font: "JetBrainsMonoNLNerdFontMono-Regular.ttf"
     cn_font: "LXGWWenKaiMonoGBScreen.ttf"
+    cn_font_proportional: "LXGWWenKaiGBScreen.ttf"
     display_name: "Regular"
   # ... 其他字重
 
@@ -235,7 +283,13 @@ build:
   output_dir: "output/fonts"
   parallel: 6
 
-# 字形宽度配置 (2:1 比例)
+# 非等宽版本
+proportional:
+  family_name: "JetBrainsLxgwNerd"
+  output_dir: "output/proportional/fonts"
+  description: "JetBrains Mono NerdFont + LXGW WenKai GB merged proportional font."
+
+# 字形宽度配置 (2:1 比例, 仅等宽版本使用)
 width:
   en_width: 600
   cn_width: 1200
@@ -266,10 +320,12 @@ styles:
 ### 分包脚本 (split.py)
 
 ```
-用法: split.py [-h] [--input-dir INPUT_DIR] [--output-dir OUTPUT_DIR]
+用法: split.py [-h] [--config CONFIG] [--input-dir INPUT_DIR]
+                [--output-dir OUTPUT_DIR]
 
 选项:
-  --input-dir INPUT_DIR   包含字体文件的输入目录 (默认: output/fonts)
+  --config CONFIG         配置文件路径 (默认: config.yaml)
+  --input-dir INPUT_DIR   包含字体文件的输入目录 (默认: 处理所有已配置字体族)
   --output-dir OUTPUT_DIR 分包字体的输出目录 (默认: output/split)
 ```
 
@@ -279,9 +335,13 @@ styles:
 .
 ├── fonts/                  # 源字体
 ├── output/                 # 输出目录
-│   ├── fonts/              # 生成的 TTF 字体
+│   ├── fonts/              # 生成的等宽 TTF 字体
 │   │   └── fonts-manifest.json  # 字体元数据(用于验证页面)
-│   └── split/              # 生成的 Web 字体 (WOFF2)
+│   ├── proportional/
+│   │   ├── fonts/          # 生成的非等宽 TTF 字体
+│   │   │   └── fonts-manifest.json
+│   │   └── split/          # 生成的非等宽 Web 字体 (WOFF2)
+│   └── split/              # 生成的等宽 Web 字体 (WOFF2)
 ├── src/
 │   ├── __init__.py
 │   ├── config.py           # 字体配置

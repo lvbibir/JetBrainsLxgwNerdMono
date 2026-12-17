@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir uv
 
 # Copy project files
 COPY pyproject.toml .
+COPY config.yaml .
 COPY src/ src/
 COPY build.py .
 

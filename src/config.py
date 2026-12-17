@@ -16,6 +16,10 @@ class FontConfig:
     # CJK visual scale factor (1.0 = no extra scaling, 1.08 = 8% larger)
     visual_scale: float = 1.08
 
+    # Monospace mode: forces CJK/icon widths to cn_width for 2:1 ratio.
+    # False builds a proportional font preserving source glyph widths.
+    monospace: bool = True
+
     # Glyph width configuration (2:1 ratio)
     en_width: int = 600  # English character width
     cn_width: int = 1200  # CJK character width (2x)
